@@ -523,7 +523,7 @@
         <div class="section-block">
           <h3>3. バス停標柱座標の同期（OpenStreetMap Overpass API）</h3>
           <p style="font-size:12px; color:var(--muted); margin-top:0;">
-            初回起動時に自動取得された標柱座標を再取得したい場合に使用します。
+            必要に応じてOpenStreetMap上の最新標柱座標を再取得する場合に使用します。
           </p>
           <button type="button" id="btn-sync-osm" class="btn-secondary">OSMから標柱座標を再取得</button>
           <div id="osm-detail-status" class="status-log" style="display:none;"></div>
@@ -540,10 +540,10 @@
   <script>
     /**
      * ============================================================================
-     * 1. 初期組み込みデータ（2026年12月5日現在・東武バス公式NAVITIME時刻表）
+     * 1. 初期組み込みデータ（2026年12月5日現在・東武バス公式NAVITIME時刻表 & 確定座標）
      * ============================================================================
      */
-    const STORAGE_KEY = "tobu_ageo_bus_dataset_20261205_v1";
+    const STORAGE_KEY = "tobu_ageo_bus_dataset_20261205_v2";
 
     function expandSchedule(raw) {
       return raw
@@ -562,10 +562,10 @@
           name: "西上尾第二団地",
           routes: "尾31・尾32",
           matchKeywords: ["西上尾第二団地"],
-          lat: 35.96580,
-          lng: 139.55320,
-          coordVerified: false,
-          coordSource: "未取得",
+          lat: 35.956743,
+          lng: 139.561234,
+          coordVerified: true,
+          coordSource: "NAVITIME公式座標",
           sourceUrl: "https://transfer-cloud.navitime.biz/tobubus/courses/timetables?busstop=00310789&external-destination=021",
           note: "上尾駅西口行き（尾31・尾32／リハビリセンター発便含む）",
           timetables: {
@@ -579,10 +579,10 @@
           name: "ままがみ",
           routes: "尾31・尾32",
           matchKeywords: ["ままがみ"],
-          lat: 35.96890,
-          lng: 139.55790,
-          coordVerified: false,
-          coordSource: "未取得",
+          lat: 35.958668,
+          lng: 139.563811,
+          coordVerified: true,
+          coordSource: "NAVITIME公式座標",
           sourceUrl: "https://transfer-cloud.navitime.biz/tobubus/courses/timetables?busstop=00310788&external-destination=021",
           note: "上尾駅西口行き（尾31・尾32）",
           timetables: {
@@ -595,11 +595,11 @@
           id: "heiwakita",
           name: "平方北小学校前",
           routes: "尾32のみ",
-          matchKeywords: ["平方北小学校前"],
-          lat: 35.96185,
-          lng: 139.54695,
-          coordVerified: false,
-          coordSource: "未取得",
+          matchKeywords: ["平方北小学校"],
+          lat: 35.956422,
+          lng: 139.558464,
+          coordVerified: true,
+          coordSource: "NAVITIME公式座標",
           sourceUrl: "https://transfer-cloud.navitime.biz/tobubus/courses/timetables?busstop=00310791&external-destination=021",
           note: "上尾駅西口行き（尾32のみ停車）",
           timetables: {
@@ -705,8 +705,8 @@
         const query = `
           [out:json][timeout:15];
           (
-            node["highway"="bus_stop"]["name"~"平方北小学校前|西上尾第二団地|ままがみ"](${bbox});
-            node["public_transport"="platform"]["bus"="yes"]["name"~"平方北小学校前|西上尾第二団地|ままがみ"](${bbox});
+            node["highway"="bus_stop"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});
+            node["public_transport"="platform"]["bus"="yes"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});
           );
           out body;
         `;
@@ -833,8 +833,8 @@
     });
 
     const map = L.map("map", {
-      center: [35.9655, 139.5525],
-      zoom: 15,
+      center: [35.9573, 139.5612],
+      zoom: 16,
       layers: [gsiPale]
     });
 
@@ -1073,7 +1073,9 @@
         }, 4000);
 
         if (!silent) {
-          detailLog.textContent = "取得結果:\n" + result.logs.join("\n");
+          detailLog.textContent = "取得結果:
+" + result.logs.join("
+");
         }
       } catch (err) {
         banner.style.background = "#fef2f2";
@@ -1160,7 +1162,6 @@
     document.getElementById("btn-reset-default").addEventListener("click", async () => {
       if (confirm("初期組み込みデータ（2026年12月5日基準）にリセットしますか？")) {
         store.reset();
-        await syncCoordinatesFromOsm(true);
       }
     });
 
