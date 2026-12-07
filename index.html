@@ -538,12 +538,7 @@
     crossorigin=""
   ></script>
   <script>
-    /**
-     * ============================================================================
-     * 1. 初期組み込みデータ（2026年12月5日現在・東武バス公式NAVITIME時刻表 & 確定座標）
-     * ============================================================================
-     */
-    const STORAGE_KEY = "tobu_ageo_bus_dataset_20261205_v2";
+    const STORAGE_KEY = "tobu_ageo_bus_dataset_20261205_v3";
 
     function expandSchedule(raw) {
       return raw
@@ -611,11 +606,6 @@
       ]
     };
 
-    /**
-     * ============================================================================
-     * 2. 正規化データストア層 (BusDataStore)
-     * ============================================================================
-     */
     class BusDataStore {
       constructor(storageKey, defaultDataset) {
         this.storageKey = storageKey;
@@ -687,11 +677,6 @@
       }
     }
 
-    /**
-     * ============================================================================
-     * 3. 座標取得アダプタ (OverpassOsmAdapter)
-     * ============================================================================
-     */
     class OverpassOsmAdapter {
       constructor() {
         this.endpoints = [
@@ -702,14 +687,14 @@
 
       async fetchCoordinates(currentStops) {
         const bbox = "35.945,139.530,35.985,139.585";
-        const query = `
-          [out:json][timeout:15];
-          (
-            node["highway"="bus_stop"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});
-            node["public_transport"="platform"]["bus"="yes"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});
-          );
-          out body;
-        `;
+        const query = [
+          "[out:json][timeout:15];",
+          "(",
+          `  node["highway"="bus_stop"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});`,
+          `  node["public_transport"="platform"]["bus"="yes"]["name"~"平方北小学校|西上尾第二団地|ままがみ"](${bbox});`,
+          ");",
+          "out body;"
+        ].join("\n");
 
         let osmData = null;
         let lastError = null;
@@ -721,7 +706,7 @@
               headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
               body: "data=" + encodeURIComponent(query)
             });
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
             osmData = await resp.json();
             if (osmData && Array.isArray(osmData.elements)) break;
           } catch (err) {
@@ -730,7 +715,7 @@
         }
 
         if (!osmData || !Array.isArray(osmData.elements)) {
-          throw new Error(`Overpass API 通信失敗: ${lastError ? lastError.message : "応答なし"}`);
+          throw new Error("Overpass API 通信失敗: " + (lastError ? lastError.message : "応答なし"));
         }
 
         const updatedStops = JSON.parse(JSON.stringify(currentStops));
@@ -745,7 +730,7 @@
           );
 
           if (candidates.length === 0) {
-            logs.push(`${target.name}: OSM上に該当ノードなし`);
+            logs.push(target.name + ": OSM上に該当ノードなし");
             continue;
           }
 
@@ -764,7 +749,7 @@
           target.lat = chosen.lat;
           target.lng = chosen.lon;
           target.coordVerified = true;
-          target.coordSource = `OSM node/${chosen.id}`;
+          target.coordSource = "OSM node/" + chosen.id;
           logs.push(`${target.name}: (${chosen.lat.toFixed(6)}, ${chosen.lon.toFixed(6)}) [node/${chosen.id}]`);
         }
 
@@ -772,11 +757,6 @@
       }
     }
 
-    /**
-     * ============================================================================
-     * 4. 距離計算・到達判定エンジン
-     * ============================================================================
-     */
     const WALK_SPEED_M_PER_MIN = 80;
 
     function calcDistanceMeters(lat1, lng1, lat2, lng2) {
@@ -804,11 +784,6 @@
       return "weekday";
     }
 
-    /**
-     * ============================================================================
-     * 5. アプリケーションコントローラ・UI描画
-     * ============================================================================
-     */
     const store = new BusDataStore(STORAGE_KEY, DEFAULT_DATASET);
     const overpassAdapter = new OverpassOsmAdapter();
 
@@ -1073,22 +1048,19 @@
         }, 4000);
 
         if (!silent) {
-          detailLog.textContent = "取得結果:
-" + result.logs.join("
-");
+          detailLog.textContent = "取得結果:\n" + result.logs.join("\n");
         }
       } catch (err) {
         banner.style.background = "#fef2f2";
         banner.style.borderColor = "#fca5a5";
         banner.style.color = "#991b1b";
-        banner.textContent = `OSM座標の取得に失敗しました（${err.message}）。`;
+        banner.textContent = "OSM座標の取得に失敗しました（" + err.message + "）。";
         if (!silent) {
-          detailLog.textContent = `エラー: ${err.message}`;
+          detailLog.textContent = "エラー: " + err.message;
         }
       }
     }
 
-    // イベントリスナー登録
     map.on("click", (e) => {
       setOrigin(e.latlng.lat, e.latlng.lng, "地図指定地点");
     });
@@ -1105,7 +1077,7 @@
           setOrigin(latitude, longitude, "現在地 (GPS)");
         },
         (err) => {
-          alert(`現在地を取得できませんでした: ${err.message}`);
+          alert("現在地を取得できませんでした: " + err.message);
         },
         { enableHighAccuracy: true, timeout: 10000 }
       );
@@ -1138,7 +1110,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `tobu_ageo_bus_dataset_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = "tobu_ageo_bus_dataset_" + new Date().toISOString().slice(0, 10) + ".json";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -1152,14 +1124,14 @@
         const parsed = JSON.parse(text);
         store.replaceDataset(parsed);
         statusEl.style.display = "block";
-        statusEl.textContent = `JSONデータを読み込みました（基準日: ${store.getDataset().dataDate}）`;
+        statusEl.textContent = "JSONデータを読み込みました（基準日: " + store.getDataset().dataDate + "）";
       } catch (err) {
         statusEl.style.display = "block";
-        statusEl.textContent = `読込エラー: ${err.message}`;
+        statusEl.textContent = "読込エラー: " + err.message;
       }
     });
 
-    document.getElementById("btn-reset-default").addEventListener("click", async () => {
+    document.getElementById("btn-reset-default").addEventListener("click", () => {
       if (confirm("初期組み込みデータ（2026年12月5日基準）にリセットしますか？")) {
         store.reset();
       }
@@ -1171,7 +1143,6 @@
       renderJudgment();
     });
 
-    // 初期起動
     (async function initApp() {
       setCurrentTimeInput();
       renderMetaInfo();
